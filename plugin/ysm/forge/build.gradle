@@ -1,0 +1,80 @@
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add('-parameters')
+}
+
+def companionDefaultBundle = layout.projectDirectory.file('dev/芙宁娜_v3.13中文配音.ysm')
+def openYsmDevJar = rootProject.file('../../ai-study/.data/external/OpenYSM/build/libs/openysm-2.6.5-forge+mc1.20.1-all-dev.jar')
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    accessTransformer file("${rootProject.projectDir}/platform/forge/src/main/resources/META-INF/accesstransformer.cfg")
+}
+
+sourceSets {
+    devTools {
+        java.srcDir 'dev-tools/java'
+    }
+}
+
+dependencies {
+    implementation project(':common')
+    implementation project(':platform:api')
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.4'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    devToolsImplementation sourceSets.main.output
+    if (openYsmDevJar.isFile()) {
+        devToolsImplementation files(openYsmDevJar)
+    }
+    devToolsImplementation minecraft('net.minecraftforge:forge:1.20.1-47.4.4')
+    devToolsImplementation 'io.netty:netty-buffer:4.1.82.Final'
+    devToolsImplementation 'io.netty:netty-common:4.1.82.Final'
+}
+
+tasks.register('extractLegacyFurina', Exec) {
+    group = 'ysm'
+    description = 'Extract format-1 furina from git parent of dc5e483f into build/tmp.'
+    workingDir layout.projectDirectory.asFile
+    def out = layout.buildDirectory.file('tmp/furina_legacy_format1.ysm')
+    outputs.file out
+    commandLine 'bash', '-lc', """
+        set -euo pipefail
+        mkdir -p build/tmp
+        git -C '${rootProject.rootDir}' show 'dc5e483f^:plugin/ysm/forge/dev/furina_v2.6.ysm' > build/tmp/furina_legacy_format1.ysm
+    """
+}
+
+tasks.register('reexportFurina', JavaExec) {
+    group = 'ysm'
+    description = 'Re-export bundled furina_v2.6.ysm (format 32) from legacy format-1 using OpenYSM APIs.'
+    dependsOn compileDevToolsJava, extractLegacyFurina, ':platform:forge:compileJava'
+    classpath = files(openYsmDevJar, sourceSets.devTools.output) +
+            project(':platform:forge').sourceSets.main.runtimeClasspath +
+            configurations.devToolsRuntimeClasspath
+    mainClass = 'mcbot.plugin.ysm.forge.dev.FurinaYsmReexport'
+    workingDir rootProject.projectDir.parentFile
+    onlyIf { openYsmDevJar.isFile() }
+    doFirst {
+        if (!openYsmDevJar.isFile()) {
+            throw new GradleException("OpenYSM dev JAR missing: ${openYsmDevJar}")
+        }
+    }
+}
+
+tasks.named('processResources') {
+    inputs.file companionDefaultBundle
+    from(companionDefaultBundle) {
+        into 'META-INF/mcbot/bundled'
+    }
+}

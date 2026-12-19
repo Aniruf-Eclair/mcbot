@@ -1,0 +1,15 @@
+plugins { id 'java-library' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+repositories { mavenCentral() }
+dependencies {
+    api project(':common')
+    implementation project(':workspace')
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+    testImplementation project(':platform:api')
+    testImplementation project(':aniruf')
+    testImplementation project(':an-perception')
+    testImplementation 'junit:junit:4.13.2'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.16'
+}

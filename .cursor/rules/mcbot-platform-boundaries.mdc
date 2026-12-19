@@ -1,0 +1,28 @@
+---
+description: mod platform 契约、延伸模块依赖方向与 Forge 装配
+globs: platform/**,AGENTS.md,docs/platforms.md
+---
+
+# Platform 边界
+
+完整说明：[docs/platforms.md](../../docs/platforms.md)。[AGENTS.md](../../AGENTS.md) 仅链到本文与 `platforms.md`。
+
+## 目标（写代码 / Gradle 时默认）
+
+- **`platform/api`**：唯一对外 MC/loader **包装契约**；延伸模块**不感知** Forge/NeoForge/Fabric。
+- `platform/forge` 接收原生事件，实现游戏端口，负责 Forge 装配与打包。NeoForge 已有部分实现，Fabric 尚未建工程。
+- 玩法模块通过 `platform/api` 触达 MC。客户端 UI 使用 `platform/ui` 契约。存储路径由 `platform/storage` 提供。
+- 延伸模块禁止依赖加载器实现和 `net.minecraft.*` 等原生类型。
+
+## 装配和构建
+
+新增端口时，区分原生操作限制和玩法决策。按 [能力边界技能](../skills/mcbot-module-boundaries/SKILL.md) 检查事实从哪来、判断由谁维护，以及装配层是否引入反向的业务依赖。不要在平台、通用工具或 Agent 为某个玩法另写一套判定。
+
+玩法 tick 管线（aniruf / task / an-motion、Hook/Behavior 提交任务等）见 [mcbot-mod-architecture](../skills/mcbot-mod-architecture/SKILL.md)。
+
+- **目标**：`:platform:forge:build` 只构建 Forge **平台图**。
+- 当前 [Forge 构建](../../platform/forge/build.gradle.kts) 通过 `bundledSourcePaths` 汇集各工程编译输出。禁止用 `srcDirs` 合编旧玩法源码。`ForgePlatformEvents` 经 `mcbot.mcp.agent.AgentServerBootstrap` 接入 Agent 生命周期。
+
+## Agent
+
+改 `platform/**` 或延伸模块对 platform 的依赖前，先读 [平台装配与构建](../../docs/platforms.md)及[开发约定](../../docs/platform-development.md)。

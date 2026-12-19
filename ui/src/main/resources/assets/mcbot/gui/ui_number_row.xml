@@ -1,0 +1,11 @@
+<window size="398 33" type="FIT_GUI" pause="false">
+    <gradient pos="0 0" size="398 32" gradientstart="rgb(216,216,216)" gradientend="rgb(208,208,208)"/>
+    <gradient pos="0 32" size="398 1" gradientstart="rgb(150,150,150)" gradientend="rgb(150,150,150)"/>
+    <text pos="5 2" size="211 13" text="{label}" color="#262626" textalign="MIDDLE_LEFT"/>
+    <text pos="5 16" size="211 13" text="{detail}" color="#484848" textalign="MIDDLE_LEFT"/>
+    <button id="help" pos="218 7" size="18 18" label="?"/>
+    <input id="value" pos="242 7" size="58 18" maxlength="11"
+           backgroundOuter="rgb(248,248,248)" backgroundInner="rgb(48,48,48)"/>
+    <text pos="304 7" size="39 18" text="{unit}" color="#303030" textalign="MIDDLE_LEFT"/>
+    <button id="restore" pos="346 7" size="46 18" label="默认"/>
+</window>

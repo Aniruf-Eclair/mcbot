@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>战斗区实况 · 磨制石方格</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #1a1f28;
+      --text: #e8ecf1;
+      --muted: #8b95a5;
+      --stone: #6b6b6b;
+      --wall: #3d4f6f;
+      --player: #3ddc84;
+      --hostile: #ff5c5c;
+      --group: #ffb020;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+    aside {
+      background: var(--panel);
+      padding: 1rem 1.1rem;
+      border-right: 1px solid #2a3140;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-y: auto;
+    }
+    main { display: flex; flex-direction: column; padding: 0.75rem 1rem 1rem; gap: 0.5rem; }
+    h1 { font-size: 1rem; margin: 0 0 0.75rem; font-weight: 600; }
+    h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 1rem 0 0.4rem; }
+    label { display: block; margin: 0.35rem 0 0.15rem; color: var(--muted); }
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid #343b48;
+      border-radius: 6px;
+      background: #12161d;
+      color: var(--text);
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    button {
+      margin-top: 0.5rem;
+      width: 100%;
+      padding: 0.45rem;
+      border: none;
+      border-radius: 6px;
+      background: #2d6cdf;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button.secondary { background: #343b48; margin-top: 0.35rem; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #status { font-size: 12px; color: var(--muted); min-height: 1.2em; }
+    #status.err { color: #ff7b7b; }
+    canvas {
+      flex: 1;
+      width: 100%;
+      min-height: 420px;
+      background: #12161d;
+      border-radius: 10px;
+      border: 1px solid #2a3140;
+      cursor: crosshair;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; font-size: 12px; color: var(--muted); }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+    pre {
+      font-size: 11px;
+      background: #12161d;
+      padding: 0.5rem;
+      border-radius: 6px;
+      overflow: auto;
+      max-height: 140px;
+      margin: 0;
+    }
+    a { color: #7eb6ff; }
+  </style>
+</head>
+<body>
+  <aside>
+    <h1>战斗区俯视</h1>
+    <p>默认 <strong>32×32</strong> 方格（<code>x/z ∈ [-16,15]</code>，脚底 <code>y=-60</code>）。<strong>RCON</strong> 拉玩家与 <code>#minecraft:hostile</code> 坐标，<strong>本地快照</strong>跑与 mod 同款的 <code>SpatialClustering</code> / <code>EntityGroupWorker</code> 聚群。</p>
+    <p>专用服 + RCON。怪多时 RCON 会卡：默认最多扫 <strong>20</strong> 只、间隔 <strong>200ms</strong>；可再加大间隔或降「扫怪上限」。</p>
+    <label for="scanCap">扫怪上限 (RCON 负担)</label>
+    <input id="scanCap" type="number" value="20" min="4" max="64" step="1" />
+    <label for="companionName">伙伴游戏名（可选，用于绿点）</label>
+    <input id="companionName" type="text" placeholder="留空则自动猜" />
+    <button type="button" class="secondary" id="btnRepairRcon">RCON 执行 repair_arena</button>
+    <p>浏览器打开 <a href="http://127.0.0.1:8765/" id="openLink">http://127.0.0.1:8765/</a></p>
+
+    <h2>地板边界 (XZ)</h2>
+    <span class="row2">
+      <span><label for="xMin">xMin</label><input id="xMin" type="number" value="-16" step="1" /></span>
+      <span><label for="xMax">xMax</label><input id="xMax" type="number" value="15" step="1" /></span>
+      <span><label for="zMin">zMin</label><input id="zMin" type="number" value="-16" step="1" /></span>
+      <span><label for="zMax">zMax</label><input id="zMax" type="number" value="15" step="1" /></span>
+    </span>
+    <label for="wall">空气墙外扩 (格)</label>
+    <input id="wall" type="number" value="1" min="0" max="8" step="1" />
+    <label for="yFloor">地板 Y</label>
+    <input id="yFloor" type="number" value="-60" step="1" />
+
+    <button type="button" id="btnPreset32">32×32 中心在原点 (0,0)</button>
+    <button type="button" class="secondary" id="btnLandmarks">用可见地板 landmark 估算边界</button>
+    <button type="button" class="secondary" id="btnFit">视野缩到伙伴周围</button>
+
+    <h2>刷新</h2>
+    <label for="interval">最短间隔 (ms)，17≈60Hz</label>
+    <input id="interval" type="number" value="200" min="50" max="5000" step="1" />
+    <span class="row2">
+      <button type="button" class="secondary" id="btnHz60">60 Hz</button>
+      <button type="button" class="secondary" id="btnHz30">30 Hz</button>
+    </span>
+    <button type="button" id="btnToggle">暂停</button>
+    <label><input type="checkbox" id="autoFit" checked /> 视野自动包含所有点位</label>
+
+    <h2>群汇总</h2>
+    <pre id="groupSummary">—</pre>
+  </aside>
+  <main>
+    <div id="status">连接中…</div>
+    <canvas id="map" width="900" height="640"></canvas>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--stone)"></span>磨制石区域</span>
+      <span><span class="dot" style="background:var(--wall); border:1px solid #5a7ab0"></span>空气墙带</span>
+      <span><span class="dot" style="background:var(--player)"></span>伙伴 (body)</span>
+      <span><span class="dot" style="background:#5ca8ff"></span>其他玩家</span>
+      <span><span class="dot" style="background:var(--hostile)"></span>敌对 (可见)</span>
+      <span><span class="dot" style="background:var(--group)"></span>敌群邻接网（≤3 格连线）· 倾向点箭头</span>
+    </div>
+  </main>
+  <script>
+    const canvas = document.getElementById('map');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('status');
+    const groupSummaryEl = document.getElementById('groupSummary');
+    const apiBase = location.origin;
+
+    let running = true;
+    let lastPayload = null;
+    let landmarkPadding = 3;
+    let pollGen = 0;
+    let rafId = 0;
+    let lastRttMs = 0;
+    let pollHz = 0;
+    let pollCount = 0;
+    let pollHzWindowStart = 0;
+    function arenaCenter() {
+      const b = bounds();
+      return {
+        cx: (b.xMin + b.xMax) / 2 + 0.5,
+        cy: b.yFloor + 0.5,
+        cz: (b.zMin + b.zMax) / 2 + 0.5,
+        radius: Math.max(b.xMax - b.xMin, b.zMax - b.zMin) / 2 + b.wall + 12,
+      };
+    }
+
+    function mapCssSize() {
+      return { w: canvas.clientWidth || 900, h: Math.max(420, canvas.clientHeight || 640) };
+    }
+
+    function isArenaFloorBlock(blockId) {
+      const id = (blockId || '').toLowerCase();
+      return id.includes('smooth_stone')
+        || id.includes('polished_andesite')
+        || id.includes('andesite')
+        || id.includes('stone_bricks');
+    }
+
+    function bounds() {
+      return {
+        xMin: +document.getElementById('xMin').value,
+        xMax: +document.getElementById('xMax').value,
+        zMin: +document.getElementById('zMin').value,
+        zMax: +document.getElementById('zMax').value,
+        wall: +document.getElementById('wall').value,
+        yFloor: +document.getElementById('yFloor').value,
+      };
+    }
+
+    function collectPositions(payload) {
+      const pts = [];
+      const push = (x, z) => {
+        if (x == null || z == null || Number.isNaN(+x) || Number.isNaN(+z)) return;
+        pts.push({ x: +x, z: +z });
+      };
+      const body = payload?.body || {};
+      push(body.x, body.z);
+      if (body.position) push(body.position.x, body.position.z);
+      const threats = payload?.threats || {};
+      (threats.visible_entities || []).forEach((e) => push(e.position?.x, e.position?.z));
+      (threats.nearby_entities || []).forEach((e) => push(e.position?.x, e.position?.z));
+      (threats.nearby_players || []).forEach((p) => {
+        push(p.position?.x, p.position?.z);
+        push(p.x, p.z);
+      });
+      (threats.entity_groups || []).forEach((g) => {
+        (g.points || []).forEach((p) => push(p.position?.x, p.position?.z));
+      });
+      return pts;
+    }
+
+    /** 地板配置 b + 可选自动包含单位坐标，用于 worldToCanvas */
+    function viewBounds(b, payload) {
+      let xMin = b.xMin - b.wall - 2;
+      let xMax = b.xMax + b.wall + 2;
+      let zMin = b.zMin - b.wall - 2;
+      let zMax = b.zMax + b.wall + 2;
+      if (document.getElementById('autoFit')?.checked && payload) {
+        collectPositions(payload).forEach(({ x, z }) => {
+          xMin = Math.min(xMin, x);
+          xMax = Math.max(xMax, x);
+          zMin = Math.min(zMin, z);
+          zMax = Math.max(zMax, z);
+        });
+      }
+      const pad = 1.5;
+      return {
+        xMin: xMin - pad,
+        xMax: xMax + pad,
+        zMin: zMin - pad,
+        zMax: zMax + pad,
+        wall: b.wall,
+        yFloor: b.yFloor,
+      };
+    }
+
+    function worldToCanvas(x, z, b) {
+      const pad = 24;
+      const { w: cw, h: ch } = mapCssSize();
+      const w = cw - pad * 2;
+      const h = ch - pad * 2;
+      const spanX = b.xMax - b.xMin;
+      const spanZ = b.zMax - b.zMin;
+      const scale = Math.min(w / spanX, h / spanZ);
+      const ox = pad + (w - spanX * scale) / 2;
+      const oz = pad + (h - spanZ * scale) / 2;
+      const wx = x - b.xMin;
+      const wz = z - b.zMin;
+      return {
+        px: ox + wx * scale,
+        py: oz + (spanZ - wz) * scale,
+        scale,
+      };
+    }
+
+    function drawArena(floor, view) {
+      const tl = worldToCanvas(floor.xMin, floor.zMax, view);
+      const br = worldToCanvas(floor.xMax, floor.zMin, view);
+      const x0 = Math.min(tl.px, br.px);
+      const y0 = Math.min(tl.py, br.py);
+      const x1 = Math.max(tl.px, br.px);
+      const y1 = Math.max(tl.py, br.py);
+      const wallPx = floor.wall * tl.scale;
+
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wall').trim();
+      ctx.fillRect(x0 - wallPx, y0 - wallPx, (x1 - x0) + wallPx * 2, (y1 - y0) + wallPx * 2);
+
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--stone').trim();
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.strokeStyle = 'rgba(120,160,220,0.55)';
+      ctx.strokeRect(x0 - wallPx, y0 - wallPx, (x1 - x0) + wallPx * 2, (y1 - y0) + wallPx * 2);
+
+      const spanX = floor.xMax - floor.xMin;
+      const spanZ = floor.zMax - floor.zMin;
+      if (spanX <= 64 && spanZ <= 64) {
+        ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+        ctx.lineWidth = 1;
+        for (let gx = floor.xMin; gx <= floor.xMax; gx++) {
+          const a = worldToCanvas(gx, floor.zMin, view);
+          const c = worldToCanvas(gx, floor.zMax, view);
+          ctx.beginPath();
+          ctx.moveTo(a.px, a.py);
+          ctx.lineTo(c.px, c.py);
+          ctx.stroke();
+        }
+        for (let gz = floor.zMin; gz <= floor.zMax; gz++) {
+          const a = worldToCanvas(floor.xMin, gz, view);
+          const c = worldToCanvas(floor.xMax, gz, view);
+          ctx.beginPath();
+          ctx.moveTo(a.px, a.py);
+          ctx.lineTo(c.px, c.py);
+          ctx.stroke();
+        }
+      }
+
+      const o = worldToCanvas(0, 0, view);
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1;
+      const r = 6;
+      ctx.beginPath();
+      ctx.moveTo(o.px - r, o.py);
+      ctx.lineTo(o.px + r, o.py);
+      ctx.moveTo(o.px, o.py - r);
+      ctx.lineTo(o.px, o.py + r);
+      ctx.stroke();
+
+      ctx.fillStyle = '#8b95a5';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(`y=${floor.yFloor}  北 (−Z) ↑  原点 (0,0)`, 12, 18);
+    }
+
+    function drawEntity(x, z, color, label, view, radius = 5) {
+      const { px, py, scale } = worldToCanvas(x, z, view);
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.stroke();
+      if (label) {
+        ctx.fillStyle = '#e8ecf1';
+        ctx.font = '10px sans-serif';
+        ctx.fillText(label, px + 7, py - 4);
+      }
+    }
+
+    const MEMBER_LINK_GAP = 3;
+    const MEMBER_LINK_GAP_SQ = MEMBER_LINK_GAP * MEMBER_LINK_GAP;
+
+    function collectMemberEdges(memberPositions) {
+      const pts = memberPositions || [];
+      const cell = MEMBER_LINK_GAP;
+      const buckets = new Map();
+      const cellKey = (p) =>
+        `${Math.floor(p.x / cell)},${Math.floor((p.y ?? 64) / cell)},${Math.floor(p.z / cell)}`;
+      pts.forEach((p, i) => {
+        const key = cellKey(p);
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(i);
+      });
+      const edges = [];
+      const seen = new Set();
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        const cx = Math.floor(a.x / cell);
+        const cy = Math.floor((a.y ?? 64) / cell);
+        const cz = Math.floor(a.z / cell);
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dz = -1; dz <= 1; dz++) {
+              const bucket = buckets.get(`${cx + dx},${cy + dy},${cz + dz}`);
+              if (!bucket) continue;
+              for (const j of bucket) {
+                if (j <= i) continue;
+                const b = pts[j];
+                const ddx = a.x - b.x;
+                const ddy = (a.y ?? 64) - (b.y ?? 64);
+                const ddz = a.z - b.z;
+                if (ddx * ddx + ddy * ddy + ddz * ddz > MEMBER_LINK_GAP_SQ) continue;
+                const id = `${i}:${j}`;
+                if (seen.has(id)) continue;
+                seen.add(id);
+                edges.push([a, b]);
+              }
+            }
+          }
+        }
+      }
+      return edges;
+    }
+
+    function drawGroupNetwork(memberPositions, col, view) {
+      const edges = collectMemberEdges(memberPositions);
+      if (!edges.length) return;
+      ctx.strokeStyle = col + 'cc';
+      ctx.lineWidth = 1.8;
+      edges.forEach(([a, b]) => {
+        const from = worldToCanvas(a.x, a.z, view);
+        const to = worldToCanvas(b.x, b.z, view);
+        ctx.beginPath();
+        ctx.moveTo(from.px, from.py);
+        ctx.lineTo(to.px, to.py);
+        ctx.stroke();
+      });
+    }
+
+    /** 算法 coverage_radius（格）；仅当 mod 算出 >0 时画小圈，不人为放大 */
+    function drawAlgoCoverageRing(x, z, radiusWorld, stroke, view) {
+      if (!(radiusWorld > 0.25)) return;
+      const c = worldToCanvas(x, z, view);
+      const e = worldToCanvas(x + radiusWorld, z, view);
+      const rPx = Math.abs(e.px - c.px);
+      if (rPx < 2) return;
+      ctx.beginPath();
+      ctx.arc(c.px, c.py, rPx, 0, Math.PI * 2);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    /** 群成员真实 xz，贴方块占地约 ±0.35 */
+    function drawGroupFootprint(memberPositions, col, view) {
+      const pts = memberPositions || [];
+      if (!pts.length) return;
+      const pad = 0.35;
+      let xMin = Infinity;
+      let xMax = -Infinity;
+      let zMin = Infinity;
+      let zMax = -Infinity;
+      pts.forEach(({ x, z }) => {
+        xMin = Math.min(xMin, x - pad);
+        xMax = Math.max(xMax, x + pad);
+        zMin = Math.min(zMin, z - pad);
+        zMax = Math.max(zMax, z + pad);
+      });
+      const corners = [
+        worldToCanvas(xMin, zMin, view),
+        worldToCanvas(xMax, zMin, view),
+        worldToCanvas(xMax, zMax, view),
+        worldToCanvas(xMin, zMax, view),
+      ];
+      ctx.fillStyle = col + '18';
+      ctx.strokeStyle = col + 'aa';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      corners.forEach((c, i) => {
+        if (i === 0) ctx.moveTo(c.px, c.py);
+        else ctx.lineTo(c.px, c.py);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    function drawArrow(x, z, vx, vz, color, view, len = 18) {
+      const from = worldToCanvas(x, z, view);
+      const mag = Math.hypot(vx, vz) || 1;
+      const dx = (vx / mag) * len;
+      const dy = -(vz / mag) * len;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(from.px, from.py);
+      ctx.lineTo(from.px + dx, from.py + dy);
+      ctx.stroke();
+    }
+
+    function drawGroups(groups, view, phase = 'all') {
+      const colors = ['#ffb020', '#20c9ff', '#c97bff', '#ff80b0'];
+      (groups || []).forEach((g, gi) => {
+        const col = colors[gi % colors.length];
+        const pts = g.points || [];
+        if (phase === 'footprint' || phase === 'all') {
+          drawGroupNetwork(g.member_positions, col, view);
+        }
+        if (phase !== 'footprint') {
+          pts.forEach((p) => {
+            const pos = p.position;
+            if (!pos) return;
+            drawEntity(pos.x, pos.z, col, String(p.count || ''), view, 4);
+            if (p.direction_vector) {
+              const dv = p.direction_vector;
+              drawArrow(pos.x, pos.z, dv.x, dv.z, col, view, 12);
+            }
+          });
+          if (g.direction_vector && pts.length) {
+            const c = pts.reduce((a, p) => {
+              a.x += p.position.x; a.z += p.position.z; return a;
+            }, { x: 0, z: 0 });
+            c.x /= pts.length; c.z /= pts.length;
+            const dv = g.direction_vector;
+            drawArrow(c.x, c.z, dv.x, dv.z, '#ffffff', view, 22);
+          }
+          const label = `G${gi + 1} n=${g.count} tgt=${g.targeting_count || 0}`;
+          if (pts[0]?.position) {
+            const { px, py } = worldToCanvas(pts[0].position.x, pts[0].position.z, view);
+            ctx.fillStyle = col;
+            ctx.font = '11px sans-serif';
+            ctx.fillText(label, px + 10, py + 14);
+          }
+        }
+      });
+    }
+
+    function render(payload) {
+      const floor = bounds();
+      const view = viewBounds(floor, payload);
+      const { w: cw, h: ch } = mapCssSize();
+      ctx.clearRect(0, 0, cw, ch);
+      drawArena(floor, view);
+
+      const body = payload.body || {};
+      const env = payload.scene?.environment || {};
+      const threats = payload.threats || {};
+      const playerPos = body.position
+        || (body.x != null ? { x: body.x, y: body.y, z: body.z } : null)
+        || env.position;
+      if (playerPos) {
+        const xz = `(${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)})`;
+        drawEntity(playerPos.x, playerPos.z, '#3ddc84', xz, view, 7);
+      }
+
+      (threats.nearby_players || []).forEach((p) => {
+        if (!p.position && p.x == null) return;
+        const pos = p.position || { x: p.x, z: p.z };
+        drawEntity(pos.x, pos.z, '#5ca8ff', '玩家', view, 6);
+      });
+
+      const hostileTypes = new Set();
+      (threats.hostiles || []).forEach((h) => hostileTypes.add(h.type));
+
+      drawGroups(threats.entity_groups, view, 'footprint');
+
+      const visible = threats.visible_entities || [];
+      const drawnHostile = new Set();
+      visible.forEach((e) => {
+        if (!e.position) return;
+        const host = e.hostile === true || e.hostile_type || hostileTypes.has(e.type);
+        if (!host) return;
+        const short = (e.type || 'mob').replace('minecraft:', '').slice(0, 8);
+        drawnHostile.add(e.id || `${e.position.x},${e.position.z}`);
+        drawEntity(e.position.x, e.position.z, '#ff5c5c', short, view, 6);
+        if (e.direction_vector) {
+          drawArrow(e.position.x, e.position.z, e.direction_vector.x, e.direction_vector.z, '#ff8888', view, 10);
+        }
+      });
+
+      (threats.nearby_entities || []).forEach((e) => {
+        const pos = e.position;
+        if (!pos) return;
+        const host = e.hostile === true || e.hostile_type || hostileTypes.has(e.type);
+        if (!host) return;
+        const key = e.id || `${pos.x},${pos.z}`;
+        if (drawnHostile.has(key)) return;
+        const short = (e.type || '').replace('minecraft:', '').slice(0, 6);
+        drawEntity(pos.x, pos.z, '#ff5c5c', short, view, 6);
+      });
+
+      drawGroups(threats.entity_groups, view, 'markers');
+
+      const sum = threats.entity_group_summary;
+      groupSummaryEl.textContent = sum
+        ? JSON.stringify(sum, null, 2)
+        : 'entity_group_summary 尚无（附近无敌对或未扫到）';
+
+      const tick = payload.tick ?? env.tick ?? '—';
+      statusEl.className = '';
+      const bodyXz = playerPos ? ` · 伙伴 xz (${playerPos.x.toFixed(1)}, ${playerPos.z.toFixed(1)})` : '';
+      const hostileN = visible.filter((e) => e.hostile_type || hostileTypes.has(e.type)).length
+        + (threats.nearby_entities || []).filter((e) => e.hostile_type || e.hostile).length;
+      const hz = pollHz > 0 ? ` · 拉取 ~${pollHz.toFixed(0)} Hz` : '';
+      const rtt = lastRttMs > 0 ? ` · ${lastRttMs.toFixed(0)} ms` : '';
+      const src = payload.source === 'rcon+local_groups' ? ' · RCON+聚群' : (payload.source ? ` · ${payload.source}` : '');
+      const cap = payload._scan_cap ? ` · 扫≤${payload._scan_cap}` : '';
+      statusEl.textContent = `tick ${tick}${bodyXz}${hz}${rtt}${src}${cap} · 敌对 ~${hostileN} · 群 ${sum?.group_count ?? 0} · 地板 [${floor.xMin}..${floor.xMax}]×[${floor.zMin}..${floor.zMax}]`;
+    }
+
+    function minPollIntervalMs() {
+      return Math.max(16, +document.getElementById('interval').value || 17);
+    }
+
+    async function fetchPerception() {
+      const center = arenaCenter();
+      const companion = (document.getElementById('companionName').value || '').trim();
+      const scanCap = Math.max(4, Math.min(64, +document.getElementById('scanCap').value || 20));
+      const res = await fetch(apiBase + '/api/perception', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...center,
+          companion_name: companion || undefined,
+          max_hostiles: scanCap,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
+      return data;
+    }
+
+    async function runRcon(command) {
+      const res = await fetch(apiBase + '/api/rcon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
+      return data.output || '';
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function paintFrame() {
+      if (lastPayload) render(lastPayload);
+      if (running) rafId = requestAnimationFrame(paintFrame);
+    }
+
+    async function pollLoop(gen) {
+      pollHzWindowStart = performance.now();
+      pollCount = 0;
+      while (running && gen === pollGen) {
+        const t0 = performance.now();
+        try {
+          const data = await fetchPerception();
+          lastRttMs = performance.now() - t0;
+          lastPayload = data;
+          pollCount++;
+          const now = performance.now();
+          if (now - pollHzWindowStart >= 1000) {
+            pollHz = (pollCount * 1000) / (now - pollHzWindowStart);
+            pollCount = 0;
+            pollHzWindowStart = now;
+          }
+          statusEl.className = '';
+        } catch (e) {
+          statusEl.className = 'err';
+          statusEl.textContent = '拉取失败: ' + e.message + '（专用服 RCON / server.py 是否已开？）';
+          lastRttMs = performance.now() - t0;
+        }
+        if (!running || gen !== pollGen) break;
+        let wait = Math.max(0, minPollIntervalMs() - (performance.now() - t0));
+        if (lastRttMs > 600) wait = Math.max(wait, minPollIntervalMs() * 2);
+        if (wait > 0) await sleep(wait);
+      }
+    }
+
+    function startPolling() {
+      pollGen++;
+      const gen = pollGen;
+      pollLoop(gen);
+    }
+
+    function startDisplay() {
+      cancelAnimationFrame(rafId);
+      if (running) rafId = requestAnimationFrame(paintFrame);
+    }
+
+    document.getElementById('btnHz60').onclick = () => {
+      document.getElementById('interval').value = 17;
+      if (running) startPolling();
+    };
+    document.getElementById('btnHz30').onclick = () => {
+      document.getElementById('interval').value = 33;
+      if (running) startPolling();
+    };
+
+    document.getElementById('btnToggle').onclick = () => {
+      running = !running;
+      document.getElementById('btnToggle').textContent = running ? '暂停' : '继续';
+      if (running) {
+        startPolling();
+        startDisplay();
+      } else {
+        pollGen++;
+        cancelAnimationFrame(rafId);
+      }
+    };
+
+    document.getElementById('autoFit').onchange = () => {
+      if (lastPayload) render(lastPayload);
+    };
+
+    document.getElementById('btnFit').onclick = () => {
+      const b0 = lastPayload?.body;
+      const p = b0?.position
+        || (b0?.x != null ? { x: b0.x, z: b0.z } : null)
+        || lastPayload?.scene?.environment?.position;
+      if (!p) return;
+      const b = bounds();
+      const pad = 8;
+      document.getElementById('xMin').value = Math.floor(p.x - pad);
+      document.getElementById('xMax').value = Math.ceil(p.x + pad);
+      document.getElementById('zMin').value = Math.floor(p.z - pad);
+      document.getElementById('zMax').value = Math.ceil(p.z + pad);
+      if (lastPayload) render(lastPayload);
+    };
+
+    document.getElementById('btnPreset32').onclick = () => {
+      document.getElementById('xMin').value = -16;
+      document.getElementById('xMax').value = 15;
+      document.getElementById('zMin').value = -16;
+      document.getElementById('zMax').value = 15;
+      if (lastPayload) render(lastPayload);
+    };
+
+    document.getElementById('btnRepairRcon').onclick = async () => {
+      const btn = document.getElementById('btnRepairRcon');
+      btn.disabled = true;
+      try {
+        const out = await runRcon('function mcbot:repair_arena');
+        statusEl.className = '';
+        statusEl.textContent = 'RCON repair_arena: ' + (out || '（无输出，可能已执行）');
+      } catch (e) {
+        statusEl.className = 'err';
+        statusEl.textContent = 'RCON 失败: ' + e.message + '（datapack 是否已装进专服世界？）';
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById('btnLandmarks').onclick = async () => {
+      let marks = lastPayload?.scene?.landmarks || [];
+      if (!marks.length) {
+        statusEl.className = 'err';
+        statusEl.textContent = 'RCON 模式没有 scene/landmarks，请用手动边界或 32×32 预设';
+        return;
+      }
+      const stone = marks.filter((m) => isArenaFloorBlock(m.block));
+      if (!stone.length) {
+        statusEl.className = 'err';
+        statusEl.textContent = '当前视野里没有地板 landmark（磨制石/安山岩），先低头看方格或放宽边界';
+        return;
+      }
+      let xMin = Infinity, xMax = -Infinity, zMin = Infinity, zMax = -Infinity;
+      stone.forEach((m) => {
+        xMin = Math.min(xMin, m.x);
+        xMax = Math.max(xMax, m.x);
+        zMin = Math.min(zMin, m.z);
+        zMax = Math.max(zMax, m.z);
+      });
+      const p = landmarkPadding;
+      document.getElementById('xMin').value = Math.floor(xMin - p);
+      document.getElementById('xMax').value = Math.ceil(xMax + p);
+      document.getElementById('zMin').value = Math.floor(zMin - p);
+      document.getElementById('zMax').value = Math.ceil(zMax + p);
+      if (lastPayload) render(lastPayload);
+    };
+
+    window.addEventListener('resize', () => {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * devicePixelRatio);
+      canvas.height = Math.floor(Math.max(420, rect.height) * devicePixelRatio);
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      if (lastPayload) render(lastPayload);
+    });
+    window.dispatchEvent(new Event('resize'));
+
+    startPolling();
+    startDisplay();
+  </script>
+</body>
+</html>

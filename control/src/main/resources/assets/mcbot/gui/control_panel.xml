@@ -1,0 +1,73 @@
+<window size="520 316" type="FIT_GUI" pause="false" lightbox="true">
+    <!-- Inventory-style bevel, with an inset for the active page. -->
+    <gradient pos="0 0" size="520 316" gradientstart="rgb(18,18,18)" gradientend="rgb(18,18,18)"/>
+    <gradient pos="1 1" size="518 314" gradientstart="rgb(255,255,255)" gradientend="rgb(255,255,255)"/>
+    <gradient pos="3 3" size="516 312" gradientstart="rgb(85,85,85)" gradientend="rgb(85,85,85)"/>
+    <gradient pos="3 3" size="514 310" gradientstart="rgb(198,198,198)" gradientend="rgb(198,198,198)"/>
+    <text pos="12 7" size="210 18" text="MCBot 控制面板" textscale="1.25" color="#303030"/>
+    <text pos="226 7" size="281 18" text="{scopeLabel}" textalign="MIDDLE_RIGHT" color="#404040"/>
+    <gradient pos="9 28" size="501 1" gradientstart="rgb(126,126,126)" gradientend="rgb(126,126,126)"/>
+    <gradient pos="9 29" size="501 1" gradientstart="rgb(255,255,255)" gradientend="rgb(255,255,255)"/>
+
+    <button id="overview" pos="10 37" size="76 21" label="{overviewLabel}"/>
+    <button id="agent" pos="10 62" size="76 21" label="{agentLabel}"/>
+    <button id="publicLogs" pos="10 87" size="76 21" label="{logsLabel}"/>
+    <button id="back" pos="10 285" size="76 20" label="返回背包"/>
+    <gradient pos="93 56" size="418 252" gradientstart="rgb(255,255,255)" gradientend="rgb(255,255,255)"/>
+    <gradient pos="93 56" size="417 251" gradientstart="rgb(104,104,104)" gradientend="rgb(104,104,104)"/>
+
+    <view id="overviewPage" pos="95 34" size="414 272">
+        <text pos="3 2" size="160 17" text="当前配置" color="#303030"/>
+        <gradient pos="0 24" size="414 248" gradientstart="rgb(198,198,198)" gradientend="rgb(198,198,198)"/>
+        <text pos="14 34" size="386 18" text="Agent" textscale="1.25" color="#303030"/>
+        <gradient pos="10 58" size="394 54" gradientstart="rgb(218,218,218)" gradientend="rgb(208,208,208)"/>
+        <text pos="19 65" size="264 16" text="默认模型供应商" color="#292929"/>
+        <text pos="19 86" size="264 16" text="{modelSummary}" color="#434343"/>
+        <button id="editModels" pos="304 75" size="90 20" label="模型配置"/>
+        <gradient pos="10 116" size="394 54" gradientstart="rgb(218,218,218)" gradientend="rgb(208,208,208)"/>
+        <text pos="19 123" size="264 16" text="上下文压缩" color="#292929"/>
+        <text pos="19 144" size="264 16" text="{configSummary}" color="#434343"/>
+        <button id="editContext" pos="304 133" size="90 20" label="上下文"/>
+        <text pos="14 184" size="386 20" text="模型与压缩参数由同一实例的所有存档共享。公屏日志按存档设置。" color="#333333"/>
+        <text pos="14 209" size="386 20" text="切换页面会保留草稿。返回背包会丢弃未应用的修改。" color="#444444"/>
+    </view>
+
+    <text id="logsTitle" pos="98 36" size="260 17" text="公屏日志" color="#303030"/>
+    <slot id="logsPage" pos="95 58" size="414 248"/>
+    <view id="tabs" pos="95 34" size="414 21">
+        <button id="modelTab" pos="0 0" size="99 20" label="{modelLabel}"/>
+        <button id="contextTab" pos="101 0" size="99 20" label="{contextLabel}"/>
+    </view>
+    <slot id="models" pos="95 58" size="414 248"/>
+    <view id="contextPage" pos="95 58" size="414 248">
+        <gradient pos="0 0" size="414 248" gradientstart="rgb(198,198,198)" gradientend="rgb(198,198,198)"/>
+        <text pos="9 5" size="76 18" text="搜索名称或键" color="#303030"/>
+        <input id="search" pos="86 5" size="169 18" maxlength="96"
+               backgroundOuter="rgb(248,248,248)" backgroundInner="rgb(48,48,48)"/>
+        <button id="clearSearch" pos="260 5" size="42 18" label="清空"/>
+        <button id="previous" pos="309 5" size="20 18" label="&lt;"/>
+        <text pos="330 5" size="55 18" text="{resultCount}" textalign="MIDDLE" color="#303030"/>
+        <button id="next" pos="386 5" size="20 18" label="&gt;"/>
+        <slot id="row0" pos="8 28" size="398 33"/>
+        <slot id="row1" pos="8 61" size="398 33"/>
+        <slot id="row2" pos="8 94" size="398 33"/>
+        <slot id="row3" pos="8 127" size="398 33"/>
+        <slot id="row4" pos="8 160" size="398 33"/>
+        <text id="empty" pos="8 89" size="398 24" text="没有匹配的参数，请尝试其他名称或键。" textalign="MIDDLE" color="#444444"/>
+        <text pos="9 195" size="396 24" text="{status}" color="#303030"/>
+        <button id="defaults" pos="8 222" size="104 19" label="恢复本页默认"/>
+        <button id="resetContext" pos="117 222" size="134 19" label="初始化当前存档上下文"/>
+        <button id="cancelContext" pos="256 222" size="69 19" label="取消"/>
+        <button id="apply" pos="330 222" size="76 19" label="{applyLabel}"/>
+    </view>
+    <view id="confirmPage" pos="95 58" size="414 248">
+        <gradient pos="0 0" size="414 248" gradientstart="rgb(198,198,198)" gradientend="rgb(198,198,198)"/>
+        <text pos="22 29" size="370 22" text="要初始化当前存档的上下文吗？" textscale="1.25" color="#303030"/>
+        <text pos="22 67" size="370 18" text="当前存档的所有玩家共享 Agent 公屏对话。" color="#303030"/>
+        <text pos="22 90" size="370 18" text="确认后将立即中止进行中的请求，开始新对话。" color="#303030"/>
+        <text pos="22 113" size="370 18" text="旧对话和摘要会归档，不再用于后续回复。" color="#303030"/>
+        <text pos="22 136" size="370 18" text="其他存档、模型配置、压缩参数和草稿均保持不变。" color="#444444"/>
+        <button id="cancelReset" pos="193 188" size="90 21" label="取消"/>
+        <button id="confirmReset" pos="291 188" size="101 21" label="{resetLabel}"/>
+    </view>
+</window>

@@ -1,0 +1,4 @@
+upstream_url=https://github.com/ldtteam/BlockUI
+upstream_branch=version/1.20.1
+upstream_commit=542ff0d43615a638d87410fce00b6c29c2313509
+modified_by=mcbot

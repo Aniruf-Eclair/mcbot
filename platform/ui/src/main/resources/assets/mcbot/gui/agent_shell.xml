@@ -1,0 +1,5 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="block_ui.xsd" size="640 400" pause="false" lightbox="true">
+    <text size="600 24" pos="10 10" text="{shellTitle}"/>
+    <DevGreetingScreen pos="10 40" size="400 200" name="Embedded"/>
+    <button id="closeShell" size="140 20" pos="10 360" label="Close shell"/>
+</window>

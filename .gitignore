@@ -1,0 +1,53 @@
+.DS_Store
+Thumbs.db
+.idea/
+
+.env
+.env.*
+
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.egg-info/
+
+node_modules/
+
+data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+/logs/
+/platform/forge/logs/
+/platform/neoforge/logs/
+/platform/ui/logs/
+platform/**/logs/
+# Dev control test save (synced from template; do not ignore dev-world-template/)
+/run/client/saves/mcbot-dev-control/
+all_keys.json
+.webot-keys-*.tmp
+
+# Session sandboxes (see CONTRACT / sandbox-tools)
+.sandbox/
+
+# Local tooling (not shared repo config)
+.claude/
+.cursor/codex-runs/
+
+# Gradle / Forge dev artifacts
+.gradle/
+build/
+runs/
+out/
+agent/bin/
+run/
+
+dist/
+*.app
+*.whl
+
+# entity-set-cluster-viz generated output (keep .gitkeep)
+tools/entity-set-cluster-viz/output/*.json
+tools/entity-set-cluster-viz/output/*.png

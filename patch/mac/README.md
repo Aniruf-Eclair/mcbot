@@ -1,0 +1,1 @@
+`patch:mac` holds macOS-only client patches: GLFW key/char hooks, Cocoa NSTextInputClient IME preedit handling, and WeChat voice-to-text integration for Minecraft chat.

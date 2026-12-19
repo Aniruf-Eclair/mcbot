@@ -1,0 +1,14 @@
+plugins { id 'java-library' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+repositories { mavenCentral() }
+dependencies {
+    api 'com.google.code.gson:gson:2.10'
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+    testCompileOnly 'org.projectlombok:lombok:1.18.42'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.42'
+    api 'org.slf4j:slf4j-api:2.0.16'
+    implementation 'org.springframework:spring-beans:6.2.16'
+    testImplementation 'junit:junit:4.13.2'
+}

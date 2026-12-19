@@ -1,0 +1,2 @@
+SENSE 10 mcbot.aniruf.perception.mcp.PerceptionMcpController
+LUA 110 mcbot.aniruf.perception.lua.PerceptionLuaController

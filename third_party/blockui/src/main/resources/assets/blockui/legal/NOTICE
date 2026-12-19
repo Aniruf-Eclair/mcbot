@@ -1,0 +1,9 @@
+BlockUI (modified copy distributed as an independent Forge mod)
+
+Upstream: https://github.com/ldtteam/BlockUI
+Branch: version/1.20.1
+Upstream commit: 542ff0d43615a638d87410fce00b6c29c2313509
+
+License: GNU General Public License v3.0 (see GPL-3.0.txt in this directory).
+
+This copy has been modified by the mcbot project (runtime {name} text bindings and a minimal Forge mod entry point). It is built and distributed as a separate Forge mod jar (modId: blockui) and is not bundled into the mcbot jar. See third_party/README.md in the mcbot repository.

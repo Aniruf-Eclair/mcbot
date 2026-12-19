@@ -1,0 +1,2 @@
+ACTION 20 mcbot.aniruf.behavior.move.mcp.MoveMcpController
+LUA 120 mcbot.aniruf.behavior.move.lua.MoveLuaController

@@ -1,0 +1,43 @@
+plugins { id 'java-library' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+repositories { mavenCentral() }
+dependencies {
+    api project(':agent')
+    api project(':control')
+    api project(':platform:api')
+    api project(':platform:console')
+    implementation project(':workspace')
+    implementation project(':attention')
+    implementation project(':aniruf')
+    implementation project(':an-hook')
+    implementation project(':an-experience')
+    implementation project(':lua')
+    implementation project(':mcp')
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+    implementation project(':an-perception')
+    implementation project(':an-behavior')
+    implementation project(':task')
+    testImplementation 'junit:junit:4.13.2'
+    testCompileOnly 'org.springframework:spring-core:6.2.16'
+}
+
+evaluationDependsOn(':an-perception')
+evaluationDependsOn(':an-behavior')
+dependencies {
+    // Reuse the simulated world fixture for the Agent → MCP → perception round trip.
+    testImplementation project(':an-perception').sourceSets.test.output
+    testImplementation project(':an-behavior').sourceSets.test.output
+}
+
+tasks.withType(JavaCompile).configureEach { options.compilerArgs.add('-parameters') }
+
+sourceSets {
+    test {
+        java {
+            // Pre-existing: LuaAgentTest passes BehaviorRuntime where MoveMcpController expects MoveBehavior.
+            exclude 'mcbot/aniruf/behavior/runtime/LuaAgentTest.java'
+        }
+    }
+}

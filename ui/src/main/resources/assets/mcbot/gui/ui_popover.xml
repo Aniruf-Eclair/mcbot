@@ -1,0 +1,7 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="block_ui.xsd" size="280 140" pause="false" lightbox="false">
+    <view size="280 140" pos="0 0">
+        <text size="252 20" pos="12 8" text="{popoverTitle}"/>
+        <text size="256 72" pos="12 32" text="{popoverBody}"/>
+        <button id="closePopover" size="90 24" pos="12 108" label="Close"/>
+    </view>
+</window>

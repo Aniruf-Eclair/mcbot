@@ -1,0 +1,3 @@
+WORKSPACE 10 mcbot.workspace.file.mcp.WorkspaceFileMcpController
+WORKSPACE 20 mcbot.workspace.shell.mcp.WorkspaceShellMcpController
+WORKSPACE 30 mcbot.workspace.file.lua.WorkspaceFileLuaController

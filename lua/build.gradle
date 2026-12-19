@@ -1,0 +1,32 @@
+plugins { id 'java-library' }
+
+apply from: rootProject.file('decoupling-p0-classpath.gradle')
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+repositories { mavenCentral() }
+dependencies {
+    api project(':common')
+    api 'com.google.code.gson:gson:2.10'
+    implementation 'org.luaj:luaj-jse:3.0.1'
+    implementation project(':task')
+    implementation project(':mcp')
+    compileOnly 'org.springframework:spring-core:6.2.16'
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+    testImplementation project(':platform:api')
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation project(':mcp')
+}
+
+evaluationDependsOn(':mcp')
+afterEvaluate {
+    sourceSets {
+        test {
+            compileClasspath += project(':mcp').sourceSets.test.output
+            runtimeClasspath += project(':mcp').sourceSets.test.output
+        }
+    }
+    tasks.named('compileTestJava').configure { dependsOn ':mcp:compileTestJava' }
+}
+
+tasks.withType(JavaCompile).configureEach { options.compilerArgs.add('-parameters') }

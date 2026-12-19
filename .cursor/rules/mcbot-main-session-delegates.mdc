@@ -1,0 +1,32 @@
+---
+description: 主会话只调度 subagent，禁止编写实现代码（与 AGENTS.md 最高优先级一致）
+alwaysApply: true
+---
+
+# 主会话只调度，不写代码
+
+根目录 [AGENTS.md](../../AGENTS.md) **Main session: orchestration only** 对本仓库 **强制**；覆盖 Cursor 用户规则里任何「主会话可直接改代码」的默认习惯。
+
+## 用户点名 Codex 时优先处理
+
+主会话看到用户本轮消息提到 `codex`（大小写不限，含「让codex看看」和单独的「codex」），先读取并遵循 [subagent-codex](../skills/subagent-codex/SKILL.md)，再决定如何派工。点名执行时由一个 Worker 调用本机 Codex，优先于下方常规分工。仅说「codex」时承接明确待办。否定、停止、查进度、仅讨论配置或引用日志时不启动新任务。子代理不得递归派工。
+
+## 主会话只做
+
+- 与用户澄清、拆任务、写 `Task` handoff（Goal / **Why** / **Decided approach** / Scope / Constraints / **Do not invent** / Acceptance / Git）。派 **composer-2.5** 时必须写清已定理由与禁止自创；两种做法能走就先选定再派，见 [mod-work-handoff-snippet](../skills/mod-work-handoff-snippet.md)
+- Spawn **直属** subagent：查询 → **composer-2.5-fast**；实现/测试/Gradle → **composer-2.5**（`generalPurpose`）
+- 后台子代理（`run_in_background: true`）且本轮结束并等待时：同一轮绑定 `bash .cursor/scripts/wake-subagent.sh <agent-id>`（每后台代理各一；同步阻塞 Task 不用）。细则：[AGENTS.md](../../AGENTS.md) **Wake while waiting**。
+- 只读勘察（`Read`、`Grep`、只读 `git`）、汇总验收、并行前 **先问用户**
+- 用户 **当面点名** 时修订 `AGENTS.md`、`.cursor/rules/**`、`**/SKILL.md`（仓库条文）
+
+## 主会话禁止
+
+- 用编辑工具修改 **产品实现**：Gradle 模块源码（`common/**`、`platform/**`、`agent/**` 等）、测试实现、`build.gradle*` 行为变更等
+- 未派 work subagent 就「顺手实现」功能、修 bug、重构
+- 为替小弟改代码而长时间自跑 `./gradlew` / 测试循环
+
+需要写代码 → **Task + work subagent**；只追入口 → **query subagent**。细则：[mcbot-mod-architecture](../../.agents/skills/mcbot-mod-architecture/SKILL.md)、[webot-dev](../skills/webot-dev/SKILL.md)。
+
+## 并行 Task 与单任务范围
+
+见 [AGENTS.md](../../AGENTS.md) **One Task, one coherent scope**、**Parallel tasks: ask first, then spawn**、**Parallel lanes**（worktree）。

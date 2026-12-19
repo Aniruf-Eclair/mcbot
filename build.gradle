@@ -1,0 +1,12 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.54' apply false
+}
+
+def forgeProjectPath = ':platform:forge'
+
+['check', 'classes', 'compileJava', 'genIntellijRuns', 'processResources', 'runClient', 'runServer',
+ 'devWorldControlTest', 'assemble', 'build', 'jar', 'jarJar', 'reobfJar', 'clean'].each { taskName ->
+    tasks.register(taskName) {
+        dependsOn "${forgeProjectPath}:${taskName}"
+    }
+}

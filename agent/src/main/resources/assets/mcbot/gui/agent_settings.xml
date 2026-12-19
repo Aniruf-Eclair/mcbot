@@ -1,0 +1,33 @@
+<window size="414 248" type="FIT_GUI" pause="false" lightbox="true">
+    <gradient pos="0 0" size="414 248" gradientstart="rgb(198,198,198)" gradientend="rgb(198,198,198)"/>
+    <text pos="14 8" size="174 16" text="默认模型与供应商" color="#303030"/>
+    <text pos="195 8" size="205 16" text="同一实例的所有存档共享" textalign="MIDDLE_RIGHT" color="#454545"/>
+    <gradient pos="0 31" size="414 1" gradientstart="rgb(128,128,128)" gradientend="rgb(128,128,128)"/>
+    <gradient pos="0 32" size="414 1" gradientstart="rgb(255,255,255)" gradientend="rgb(255,255,255)"/>
+    <gradient pos="7 38" size="98 165" gradientstart="rgb(142,142,142)" gradientend="rgb(158,158,158)"/>
+    <text pos="14 41" size="90 14" text="默认供应商" color="#242424"/>
+    <button id="selectDs" pos="12 60" size="88 22" label="{deepSeek}"/>
+    <button id="selectQwen" pos="12 88" size="88 22" label="{qwen}"/>
+    <button id="selectClaude" pos="12 116" size="88 22" label="{claude}"/>
+    <button id="selectGoogle" pos="12 144" size="88 22" label="{gemini}"/>
+    <button id="selectOpenAi" pos="12 172" size="88 22" label="{openAi}"/>
+
+    <text pos="128 41" size="272 14" text="模型名称" color="#303030"/>
+    <input id="model" pos="128 58" size="270 19" maxlength="256" tab="baseUrl"
+           backgroundOuter="rgb(240,240,240)" backgroundInner="rgb(48,48,48)"/>
+    <text pos="128 84" size="80 14" text="API 地址" color="#303030"/>
+    <text pos="210 84" size="188 14" text="更换地址需重新输入密钥" textalign="MIDDLE_RIGHT" color="#454545"/>
+    <input id="baseUrl" pos="128 101" size="270 19" maxlength="512" tab="replacementKey"
+           backgroundOuter="rgb(240,240,240)" backgroundInner="rgb(48,48,48)"/>
+    <text pos="128 127" size="80 14" text="API 密钥" color="#303030"/>
+    <text pos="210 127" size="188 14" text="{keyHint}" textalign="MIDDLE_RIGHT" color="#164924"/>
+    <password id="replacementKey" pos="128 144" size="270 19" maxlength="512" tab="model"
+              backgroundOuter="rgb(240,240,240)" backgroundInner="rgb(48,48,48)"/>
+    <button id="toggleThinking" pos="127 174" size="132 22" label="{thinkingLabel}"/>
+    <button id="toggleDevPrompt" pos="267 174" size="132 22" label="{devLabel}"/>
+
+    <gradient pos="0 210" size="414 1" gradientstart="rgb(128,128,128)" gradientend="rgb(128,128,128)"/>
+    <text pos="14 215" size="232 28" text="{status}" color="#303030"/>
+    <button id="cancel" pos="252 218" size="66 22" label="取消"/>
+    <button id="save" pos="326 218" size="73 22" label="{saveLabel}"/>
+</window>

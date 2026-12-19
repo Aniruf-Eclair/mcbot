@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)"
+[[mods]]
+modId="mcbot"
+version="0.1.0"
+displayName="MCBot Companion"
+authors="Aniruf-Eclair"
+description="An embodied companion for Minecraft."
+[[dependencies.mcbot]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.mcbot]]
+modId="blockui"
+mandatory=true
+versionRange="[0.1.0,)"
+ordering="NONE"
+side="BOTH"

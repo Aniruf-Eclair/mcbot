@@ -1,0 +1,29 @@
+// P0: :lua must compile without Minecraft or loader artifacts on compileClasspath.
+// Invoked from :lua check tasks.
+
+tasks.register('platformDecouplingClasspathGuard') {
+    group = 'verification'
+    description = 'Fail if compileClasspath resolves Forge/Minecraft/Fabric/NeoForge artifacts'
+    dependsOn tasks.named('compileJava')
+    doLast {
+        def forbidden = [
+                { String n -> n.contains('forge') && !n.contains('forget') },
+                { String n -> n.contains('minecraft') },
+                { String n -> n.contains('fabric-loader') },
+                { String n -> n.contains('neoforge') }
+        ]
+        configurations.compileClasspath.resolve().each { File artifact ->
+            String name = artifact.name.toLowerCase()
+            forbidden.each { pred ->
+                if (pred(name)) {
+                    throw new GradleException(
+                            "P0 decoupling: ${project.path} compileClasspath must not include ${artifact.name}")
+                }
+            }
+        }
+    }
+}
+
+tasks.named('check').configure {
+    dependsOn 'platformDecouplingClasspathGuard'
+}

@@ -1,0 +1,18 @@
+<window size="414 248" type="FIT_GUI" pause="false">
+    <gradient pos="0 0" size="414 248" gradientstart="rgb(198,198,198)" gradientend="rgb(198,198,198)"/>
+    <gradient pos="8 8" size="398 112" gradientstart="rgb(218,218,218)" gradientend="rgb(208,208,208)"/>
+    <text pos="18 15" size="286 20" text="MOD 日志发到公屏" color="#292929"/>
+    <button id="toggleEnabled" pos="320 15" size="76 20" label="{enabledLabel}"/>
+    <text pos="32 41" size="272 20" text="仅显示错误或警告" color="#393939"/>
+    <button id="toggleErrorsOnly" pos="320 41" size="76 20" label="{errorsOnlyLabel}"/>
+    <text pos="32 67" size="272 20" text="仅显示工具动作调用" color="#393939"/>
+    <button id="toggleToolCalls" pos="320 67" size="76 20" label="{toolCallsLabel}"/>
+    <text pos="18 93" size="378 19" text="{toolHint}" color="#444444"/>
+    <gradient pos="8 126" size="398 60" gradientstart="rgb(218,218,218)" gradientend="rgb(208,208,208)"/>
+    <text pos="18 134" size="286 20" text="Agent 报错发到公屏" color="#292929"/>
+    <button id="toggleAgentErrors" pos="320 134" size="76 20" label="{agentErrorsLabel}"/>
+    <text pos="18 160" size="378 18" text="独立于 MOD 日志。关闭后仍保留脱敏日志，不影响正常聊天。" color="#444444"/>
+    <text pos="9 195" size="396 20" text="{status}" color="#303030"/>
+    <button id="cancelLogs" pos="256 222" size="69 19" label="取消"/>
+    <button id="applyLogs" pos="330 222" size="76 19" label="{applyLabel}"/>
+</window>

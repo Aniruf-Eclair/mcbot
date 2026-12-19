@@ -1,0 +1,41 @@
+---
+description: mod 规则归属、跨能力依赖、A/B 目录、domain 与 MCP/Lua 扩展
+globs: **/*.java,**/build.gradle*,**/src/main/resources/mcbot/agent/*.yaml,AGENTS.md,.agents/skills/mcbot-mod-architecture/**,.agents/skills/mcbot-module-boundaries/**,.cursor/skills/mcbot-**
+---
+
+# Mod 目录结构（A / B）
+
+主会话只调度 subagent、不改 Gradle 模块 实现：[mcbot-main-session-delegates.mdc](mcbot-main-session-delegates.mdc)。
+
+**权威全文**（agent/work 子代理改 Gradle 模块前须 Read）：[docs/module-structure.md](../../docs/module-structure.md)。本规则为 Cursor 侧摘要；[AGENTS.md](../../AGENTS.md) 链到本文与 `module-structure.md`。另见[当前模块分工](../../docs/module-layout-r0.md)。Aniruf：[docs/aniruf.md](../../docs/aniruf.md)。
+
+## 先查规则归属
+
+涉及跨能力规则时，先看 [模块职责边界](../../docs/module-boundaries.md) 与 [开放能力和排查依赖技能](../skills/mcbot-module-boundaries/SKILL.md)。明确谁决定结果、谁适配协议、谁消费结果。调用方只维护自己的限制，避免重写玩法枚举、阈值或公式。新增依赖检查反向引用，标明分析粒度。排查任务按 [计划书](../../docs/plan/module-boundary-audit.md) 给出证据。
+
+## 两层
+
+- **A** = `<A>/` Gradle 子工程，如 `aniruf`、`an-motion`、`task`、`agent`、`lua`、`mcp`。当前工程见 [settings.gradle](../../settings.gradle)。
+- **B** = `<A>/<B>/` 能力子目录；包名 `mcbot.<a>.<b>.…`。`an-<name>` 的包名为 `mcbot.aniruf.<name>.<b>.…`。
+
+## A 根（按需，没有则省略）
+
+`exception/`、`constant/`（模块内多 B 共用的 `static final`/键名）、`enum/`（多 B 共用 **Java enum**）、`mcp/`（横切 wire）、`lua/`（横切 Lua 适配）、`common/`（**仅本模块内**共享）、多个 `<B>/`。
+
+- **禁止**业务模块在 A 根只放一个大盘 `domain/` 兜尽所有能力。
+- `mcp` 整个 A 负责 MCP 协议。根下直接放 `annotation/`、`bind/`、`wire/`、`registry/`、`dispatch/` 等，无需嵌套同名 `mcp/`。
+- `common` 为跨模块基础能力，包含 `aniruf/`、`basic/` 等。
+
+## B 内
+
+- `domain/` 放 `*Param` 和 `*Result`。玩法载荷分别继承 `AnirufParam` 和 `AnirufResult`。禁止在玩法载荷中引入 `JsonObject`、Gson 或 MCP 绑定注解。
+- **`constant/`**（可选）：本 B（或 A 级）实现字面量；**不是** `*Param`/`*Result`；**不放** enum；与 domain 分工见 module-structure §1.1。
+- 逻辑目录 `enum/` 专门放枚举，Java 包段为 `enums`，例如 `mcbot.<a>.<b>.enums`。见 module-structure §1.1.1。
+- **`mcp/`、`lua/`**（可选）：该 B 的 `@McpTool` / `@LuaTool` 与薄适配；MCP 工具类文件命名 **`{能力}McpController.java`**（见 module-structure §2.2；非 `*McpTools`）。
+- `B/mcp/` 负责协议视图映射。`mcp` 统一处理 MCP 消息序列化与封装。见 [MCP 与 Lua 接入](../../docs/mcp-lua-packages.md)。
+
+## 新代码 / 迁徙时
+
+- 实体归所属 **B 的 domain**，不归 A 根平铺。
+- MCP 入口使用 `@Schema` 和 `McpInputs` 绑定参数。业务载荷按 `XxxParam` / `XxxResult` 命名。
+- 任务单写清允许的 **`<A>/<B>`** 路径；并行改 mod 走 [AGENTS.md](../../AGENTS.md) worktree，勿在主工作区 checkout 乱切。

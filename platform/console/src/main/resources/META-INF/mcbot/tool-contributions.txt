@@ -1,0 +1,2 @@
+ACTION 10 mcbot.platform.console.mcp.ConsoleMessageMcpController
+CHAT 10 mcbot.platform.console.mcp.ConsoleCommandMcpController

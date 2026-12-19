@@ -1,0 +1,8 @@
+companionEnabled = true
+consoleEnabled = true
+mcpPort = 38471
+smartChat = true
+smartInteraction = true
+publicLogEnabled = false
+publicLogErrorsOnly = false
+publicLogToolCalls = false

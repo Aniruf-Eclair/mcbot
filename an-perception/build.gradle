@@ -1,0 +1,22 @@
+plugins { id 'java-library' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add('-parameters')
+}
+repositories { mavenCentral() }
+dependencies {
+    api project(':common')
+    api project(':aniruf')
+    api project(':platform:api')
+    compileOnly project(':mcp')
+    compileOnly project(':lua')
+    compileOnly 'org.springframework:spring-core:6.2.16'
+    testRuntimeOnly 'org.springframework:spring-core:6.2.16'
+    testImplementation project(':mcp')
+    testImplementation project(':lua')
+    testImplementation project(':platform:console')
+    testImplementation 'junit:junit:4.13.2'
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+}

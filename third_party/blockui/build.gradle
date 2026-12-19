@@ -1,0 +1,50 @@
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle'
+}
+
+group = 'com.ldtteam.blockui'
+version = '0.1.0'
+base.archivesName.set('blockui')
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add('-parameters')
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    accessTransformer file("${rootProject.projectDir}/platform/forge/src/main/resources/META-INF/accesstransformer.cfg")
+    accessTransformer file("src/main/resources/META-INF/accesstransformer.cfg")
+    reobf = true
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.4'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.named('processResources') {
+    filesMatching('META-INF/mods.toml') {
+        expand(
+            version: project.version,
+            fml_range: '[47,48)',
+            forge_range: '[47,)',
+            minecraft_range: '[1.20.1,1.21)',
+        )
+    }
+}
+
+tasks.named('jar', Jar) {
+    destinationDirectory.set(rootProject.layout.buildDirectory.dir('libs'))
+    finalizedBy 'reobfJar'
+}
+
+tasks.named('clean', Delete) {
+    delete(tasks.named('jar').get().archiveFile.get().asFile)
+}

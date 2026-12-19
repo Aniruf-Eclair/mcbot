@@ -1,0 +1,9 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="block_ui.xsd" size="360 200" pause="false" lightbox="false">
+    <view size="360 200" pos="0 0">
+        <text size="320 22" pos="12 10" text="{dialogTitle}"/>
+        <text size="336 72" pos="12 36" text="{message}"/>
+        <button id="confirm" size="110 26" pos="12 162" label="{confirmLabel}"/>
+        <button id="cancel" size="110 26" pos="128 162" label="{cancelLabel}"/>
+        <button id="closeDialog" size="28 22" pos="320 8" label="×"/>
+    </view>
+</window>

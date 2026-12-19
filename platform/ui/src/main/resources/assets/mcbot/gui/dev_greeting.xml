@@ -1,0 +1,6 @@
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="block_ui.xsd" size="320 160" pause="false" lightbox="true">
+    <text id="greeting" size="300 24" pos="10 10" text="Hello {name}"/>
+    <input id="name" size="300 20" pos="10 40"/>
+    <button id="sayHello" size="140 20" pos="10 70" label="Update greeting"/>
+    <button id="closeScreen" size="140 20" pos="160 70" label="Close"/>
+</window>

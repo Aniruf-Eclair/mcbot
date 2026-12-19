@@ -1,0 +1,23 @@
+plugins { id 'java-library' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add('-parameters')
+}
+repositories { mavenCentral() }
+dependencies {
+    api 'com.google.code.gson:gson:2.10'
+    api project(':common')
+    implementation project(':platform:api')
+    implementation project(':task')
+    testImplementation project(':platform:api')
+    testImplementation 'junit:junit:4.13.2'
+    testCompileOnly 'org.springframework:spring-core:6.2.16'
+    testCompileOnly 'org.projectlombok:lombok:1.18.42'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.42'
+    api 'io.swagger.core.v3:swagger-annotations:2.2.49'
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    compileOnly 'org.springframework:spring-core:6.2.16'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+}
